@@ -2,7 +2,8 @@
 import os, shutil, html
 from content import *
 
-OUT = "/home/claude/netsmartz-website"
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.dirname(HERE)  # repo root
 EMAIL = "info@netsmartz.online"
 ADDRESS = "Sector 82, IT City, Mohali, Punjab 140308"
 HOURS = [("Monday", "9:00 am – 5:00 pm"), ("Tuesday", "9:00 am – 5:00 pm"), ("Wednesday", "9:00 am – 5:00 pm"),
@@ -59,16 +60,6 @@ def footer():
     hours = "".join(f"<tr><th>{d[:3]}</th><td>{h}</td></tr>" for d, h in HOURS)
     serv = "".join(f'<li><a href="{s["slug"]}.html">{e(s["short"])}</a></li>' for s in SERVICES[:7])
     return f'''
-<section class="trust"><div class="wrap trust-in">
-  <div><h2>A partner you can trust</h2><p>Netsmartz is a medical billing company focused on accuracy and dependable results. Practices rely on us for revenue that grows steadily and predictably.</p></div>
-  <form class="news" action="{FORM_ACTION}" method="POST">
-    <label for="nl-email">Get billing updates in your inbox</label>
-    <div class="news-row"><input id="nl-email" type="email" name="email" required placeholder="you@practice.com" autocomplete="email">
-    <button class="btn btn-primary" type="submit">Sign up</button></div>
-    <input type="hidden" name="_subject" value="Newsletter sign-up (Netsmartz website)"><input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off">
-    <small>We send one short email a month. Unsubscribe any time.</small>
-  </form>
-</div></section>
 <footer class="site-footer"><div class="wrap foot-grid">
   <div class="foot-brand">
     <a class="brand brand-foot" href="index.html"><img src="assets/img/logo.png" alt="" width="56" height="56"><span>Netsmartz</span></a>
@@ -154,10 +145,19 @@ def contact_form(heading="Talk to us", interest_label="I'm interested in", optio
   <button class="btn btn-primary" type="submit">Send message</button>
 </form>'''
 
+def svc_cards(items):
+    out = []
+    for s in items:
+        out.append(f'''<li class="svc-card">
+  <a class="svc-img" href="{s["slug"]}.html" tabindex="-1" aria-hidden="true">{photo(s["photo"], "", "ph", 700)}</a>
+  <div class="svc-body"><h3><a href="{s["slug"]}.html">{e(s["name"])}</a></h3><p>{e(s["intro"])}</p>
+  <a class="btn btn-primary btn-sm" href="{s["slug"]}.html" aria-label="View {e(s["name"])}">View service</a></div>
+</li>''')
+    return "".join(out)
+
 # ------------------------------------------------------------------ HOME
 def home():
-    serv_rows = "".join(f'''<li><a href="{s["slug"]}.html"><h3>{e(s["name"])}</h3><p>{e(s["intro"])}</p><span class="more">View service</span></a></li>'''
-                        for s in [SERVICE_BY_SLUG[k] for k in ["physician-billing-services", "dme-billing-services", "hospital-billing-services", "revenue-cycle-management", "medical-billing-services"]])
+    serv_rows = svc_cards([SERVICE_BY_SLUG[k] for k in ["physician-billing-services", "dme-billing-services", "hospital-billing-services", "revenue-cycle-management", "medical-billing-services", "denial-management-services"]])
     tabs = [("Technology", "Moving ahead with technology", "dashboard",
              "We use automation and claim-scrubbing tools to cut paperwork, catch errors before submission and lower your denial rate. Your team spends less time on admin and more time with patients."),
             ("Innovation", "Making room for new ideas", "tech_woman",
@@ -201,8 +201,8 @@ def home():
 </div></section>
 
 <section class="sec sec-mist"><div class="wrap">
-  <div class="sec-head row"><h2>Our services</h2><a class="link-strong" href="services.html">See all services</a></div>
-  <ul class="svc-list">{serv_rows}</ul>
+  <div class="sec-head row"><h2>Our services</h2><a class="btn btn-outline" href="services.html">See all services</a></div>
+  <ul class="svc-cards">{serv_rows}</ul>
 </div></section>
 
 <section class="sec"><div class="wrap split">
@@ -260,9 +260,9 @@ def service_page(s):
     page(f'{s["slug"]}.html', s["name"], s["intro"], body)
 
 def services_hub():
-    rows = "".join(f'''<li><a href="{s["slug"]}.html"><h3>{e(s["name"])}</h3><p>{e(s["intro"])}</p><span class="more">View service</span></a></li>''' for s in SERVICES)
+    rows = svc_cards(SERVICES)
     body = f'''{page_hero("Our services", "Billing, coding and revenue cycle support for every part of your practice, available as a full service or one piece at a time.", "meeting", ["Services"])}
-<section class="sec"><div class="wrap"><ul class="svc-list">{rows}</ul></div></section>
+<section class="sec"><div class="wrap"><ul class="svc-cards">{rows}</ul></div></section>
 {software_block()}{cta_band()}'''
     page("services.html", "Services", "Medical billing, revenue cycle, hospital, DME, denial and AR management services from Netsmartz.", body)
 
@@ -365,7 +365,7 @@ def partners():
 def contact():
     hours = "".join(f"<tr><th>{d}</th><td>{h}</td></tr>" for d, h in HOURS)
     body = f'''
-{page_hero("Contact us", "Email us or fill in the form. Ask about our newsletter, book a meeting or request a free consultation.", "portrait_doc", ["Contact"], cta=False)}
+{page_hero("Contact us", "Email us or fill in the form to book a meeting or request a free consultation.", "portrait_doc", ["Contact"], cta=False)}
 <section class="sec" id="form"><div class="wrap split split-top">
   {contact_form("Send us a message", "I'm interested in", ROLES, "Contact enquiry (Netsmartz website)")}
   <div class="contact-side">
@@ -437,20 +437,9 @@ def legal(fname, title, sections):
     page(fname, title, f"Netsmartz {title}.", body)
 
 def build():
-    if os.path.exists(OUT): shutil.rmtree(OUT)
-    os.makedirs(OUT + "/assets/img"); os.makedirs(OUT + "/assets/css"); os.makedirs(OUT + "/assets/js")
-    shutil.copy("/home/claude/site_src/style.css", OUT + "/assets/css/style.css")
-    shutil.copy("/home/claude/site_src/main.js", OUT + "/assets/js/main.js")
-    from PIL import Image
-    im = Image.open("/mnt/user-data/uploads/9e532614-image.webp").convert("RGBA")
-    im = im.crop(im.getbbox())
-    # keep only the N mark for the header (the wordmark is rendered as text)
-    w, h = im.size
-    mark = im.crop((0, 0, w, int(h * 0.68))); mark = mark.crop(mark.getbbox())
-    side = max(mark.size); sq = Image.new("RGBA", (side, side), (0, 0, 0, 0)); sq.paste(mark, ((side - mark.size[0]) // 2, (side - mark.size[1]) // 2))
-    sq.resize((160, 160), Image.LANCZOS).save(OUT + "/assets/img/logo.png")
-    sq.resize((64, 64), Image.LANCZOS).save(OUT + "/assets/img/favicon.png")
-    im.save(OUT + "/assets/img/logo-full.png")
+    for d in ("assets/img", "assets/css", "assets/js"): os.makedirs(os.path.join(OUT, d), exist_ok=True)
+    shutil.copy(os.path.join(HERE, "style.css"), OUT + "/assets/css/style.css")
+    shutil.copy(os.path.join(HERE, "main.js"), OUT + "/assets/js/main.js")
     home(); services_hub(); about(); careers(); partners(); contact(); analytics(); hipaa(); states()
     for s in SERVICES: service_page(s)
     for sp in SPECIALTIES: specialty_page(sp)
